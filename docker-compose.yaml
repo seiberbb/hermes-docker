@@ -10,6 +10,7 @@ services:
       # - LLAMA_ARG_MODEL=/models/Qwen3.8-27B-Q4_K_M.gguf
       # - LLAMA_ARG_CTX_SIZE=64000
       - LLAMA_ARG_PORT=8080
+      - LLAMA_CACHE=/models
     # command: [
     #   "--server",
     #   "--cache-type-k", "q4_0",
@@ -29,15 +30,44 @@ services:
     #   "--verbosity", "4"
     # ]
     command: ["--server",
-              "-m", "/models/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_S-mtp.gguf",
-              "--jinja",
-              "-fa", "on",
+              # "-m", "/models/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_S-mtp.gguf",
+              # "--jinja",
+              # "-fa", "on",
+              # "-ngl", "99",
+              # "-c", "100000",
+              # "--cache-type-k", "q4_0",
+              # "--cache-type-v", "q4_0",
+              # "--sleep-idle-seconds", "300",
+              # "--verbosity", "4"
+
+# https://odeenchang.github.io/qwen4-local-fit/
+              "-hf", "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL",
               "-ngl", "99",
+              "--fit", "off",
+              "-fa", "on",
+              "--jinja",
+              "-ot", "blk\\.(19|2[0-9]|3[0-9]|40)\\.ffn_.*_exps\\.=CPU",
+              "--load-mode", "none",
+              "--lazy-mode", "auto",
               "-c", "100000",
-              "--cache-type-k", "q4_0",
-              "--cache-type-v", "q4_0",
-              "--sleep-idle-seconds", "300",
+              "-ctk", "q8_0",
+              "-ctv", "q8_0",
+              "--temp", "1.0",
+              "--top-p", "0.95",
+              "--top-k", "20",
+              "--min-p", "0.0",
+
+              # "--load-mode", "mmap",
+              # "--lazy-mode", "on",
+              # "-ot", "per_layer_token_embd=CPU",
+              # "--temp", "1.0",
+              # "--top-p", "0.95",
+              # "--top-k", "20",
+              # "--min-p", "0.0",
+              # "--jinja",
               "--verbosity", "4"
+              
+
     ]
 
               # "--temp", "1.0",
@@ -64,6 +94,12 @@ services:
               device_ids: ["0"]
               capabilities: [gpu]
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 1m30s
+      timeout: 30s
+      retries: 5
+      start_period: 30s
   hermes:
     image: nousresearch/hermes-agent:latest
     container_name: hermes
@@ -72,7 +108,7 @@ services:
     ports:
       - "9119:9119"
     environment:
-      - HERMES_DASHBOARD=1
+      # - HERMES_DASHBOARD=1
       - HERMES_DASHBOARD_HOST=0.0.0.0
       - HERMES_DASHBOARD_BASIC_AUTH_USERNAME=${HERMES_DASHBOARD_BASIC_AUTH_USERNAME:?set it in .env}
       - HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=${HERMES_DASHBOARD_BASIC_AUTH_PASSWORD:?set it in .env}
@@ -84,7 +120,8 @@ services:
       - ./hermes-data/hermes:/opt/data
       - ./hermes-data/web:/opt/hermes/web
     depends_on:
-      - llama-server
+      llama-server:
+        condition: service_healthy
     deploy:
       resources:
         limits:
