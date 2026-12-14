@@ -65,6 +65,7 @@ services:
               # "--top-k", "20",
               # "--min-p", "0.0",
               # "--jinja",
+              "--sleep-idle-seconds", "300",
               "--verbosity", "4"
               
 
@@ -119,6 +120,7 @@ services:
     volumes:
       - ./hermes-data/hermes:/opt/data
       - ./hermes-data/web:/opt/hermes/web
+      - ./opencode/workspace:/opt/hermes/opencode-workspace
     depends_on:
       llama-server:
         condition: service_healthy
@@ -138,3 +140,31 @@ services:
       - SEARXNG_BASE_URL=http://localhost:8888/
       - SEARXNG_SECRET=${SEARXNG_SECRET:?set it in .env}
     restart: unless-stopped
+  opencode:
+    build: ./opencode
+    container_name: opencode
+    user: "1000:1000"
+    ports:
+      - "4096:4096"
+      - "3000:3000"
+      - "18000-18100:18000-18100"
+      - "49374:49374"
+      - "19988:19988"
+    environment:
+      - OPENCODE_PASSWORD=${OPENCODE_PASSWORD:?set it in .env}
+      - OPENCODE_BROWSER_HOST=0.0.0.0
+      - HOME=/home/opencode
+    volumes:
+      - ./opencode/config:/home/opencode/.config/opencode
+      - ./opencode/browse-config:/home/opencode/.config/browse          # NEW: keeps extension pairing
+      - ./opencode/workspace:/home/opencode/workspace
+      - opencode-meteor:/home/opencode/.meteor              # NEW: skips 4.2G download
+      - opencode-browse-state:/home/opencode/.local/share/browse
+      - opencode-data:/home/opencode/.local/share/opencode
+    working_dir: /home/opencode/workspace
+    command: ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
+    restart: unless-stopped
+volumes:
+  opencode-meteor:
+  opencode-browse-state:
+  opencode-data:

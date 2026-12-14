@@ -1,0 +1,36 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "llama/qwen4-35b-a3b",
+  "provider": {
+    "llama": {
+      "name": "llama-server (local)",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "apiKey": "***",
+        "baseURL": "http://llama-server:8080/v1"
+      },
+      "models": {
+        "qwen4-35b-a3b": {
+          "name": "Qwen4 35B A3B (local GGUF)",
+          "tool_call": true
+        }
+      }
+    }
+  },
+  "mcp": {
+    "servers": {
+      "browse": {
+        "type": "local",
+        "command": [
+          "/home/opencode/.local/bin/browse",
+          "mcp"
+        ],
+        "cwd": "/home/opencode",
+        "pool": true,
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        }
+      }
+    }
+  }
+}
